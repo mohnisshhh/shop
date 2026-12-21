@@ -1,0 +1,54 @@
+name: Sync shop page from info repo
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-shop
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy shop.html from mohnisshhh/info and adapt links for shop.mohnish.xyz
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/mohnisshhh/info/main/shop.html -o /tmp/shop.html
+          curl -fsSL https://raw.githubusercontent.com/mohnisshhh/info/main/favicon.ico -o favicon.ico || true
+          mkdir -p shop
+          python3 - <<'PY'
+          import pathlib
+          s = pathlib.Path('/tmp/shop.html').read_text(encoding='utf-8')
+          replacements = [
+              ('https://www.mohnish.xyz/shop', 'https://shop.mohnish.xyz/'),
+              ('a[href="/"]', 'a[href="https://www.mohnish.xyz/"]'),
+              ('a[href="/shop"]', 'a[href="/"]'),
+              ('href="/"', 'href="https://www.mohnish.xyz/"'),
+              ('href="/shop"', 'href="/"'),
+              ("location.replace('/shop'", "location.replace('/'"),
+          ]
+          for old, new in replacements:
+              s = s.replace(old, new)
+          assert 'https://shop.mohnish.xyz/' in s
+          assert 'https://www.mohnish.xyz/shop' not in s
+          for path in ('index.html', 'shop.html', 'shop/index.html'):
+              pathlib.Path(path).write_text(s, encoding='utf-8')
+          pathlib.Path('CNAME').write_text('shop.mohnish.xyz\n', encoding='utf-8')
+          PY
+      - name: Commit if changed
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html shop.html shop/index.html CNAME favicon.ico
+          if git diff --cached --quiet; then
+            echo 'Shop page already up to date.'
+          else
+            git commit -m 'Sync shop page from mohnisshhh/info'
+            git push
+          fi
