@@ -20,7 +20,6 @@ jobs:
       - name: Copy shop.html from mohnisshhh/info and adapt links for shop.mohnish.xyz
         run: |
           curl -fsSL https://raw.githubusercontent.com/mohnisshhh/info/main/shop.html -o /tmp/shop.html
-          curl -fsSL https://raw.githubusercontent.com/mohnisshhh/info/main/favicon.ico -o favicon.ico || true
           mkdir -p shop
           python3 - <<'PY'
           import pathlib
@@ -45,7 +44,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add index.html shop.html shop/index.html CNAME favicon.ico
+          git add index.html shop.html shop/index.html CNAME
           if git diff --cached --quiet; then
             echo 'Shop page already up to date.'
           else
